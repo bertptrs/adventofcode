@@ -1,7 +1,7 @@
 package dispatch
 
 import (
-	"os"
+	"io"
 
 	"aoc2026/internal/solutions/day01"
 	"aoc2026/internal/solutions/day02"
@@ -17,7 +17,7 @@ import (
 	"aoc2026/internal/solutions/day12"
 )
 
-type SolutionFunc = func(*os.File) (string, string)
+type SolutionFunc = func(io.Reader) (string, string)
 
 func GetFunction(day int) SolutionFunc {
 	switch day {

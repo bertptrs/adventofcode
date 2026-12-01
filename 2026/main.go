@@ -20,7 +20,7 @@ func main() {
 	var input string
 
 	flag.BoolVar(&timing, "t", false, "Show timing output at the end")
-	flag.StringVar(&input, "o", "", "File to use as input. Default to standard input")
+	flag.StringVar(&input, "i", "", "File to use as input. Default to standard input")
 	flag.Parse()
 
 	if flag.NArg() != 1 {
@@ -51,6 +51,8 @@ func main() {
 			println("Failed to open input:", err)
 			printUsage()
 		}
+
+		defer file.Close()
 
 		input_file = file
 	}

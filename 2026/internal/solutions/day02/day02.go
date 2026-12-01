@@ -1,7 +1,7 @@
 package day02
 
-import "os"
+import "io"
 
-func Solve(input *os.File) (string, string) {
+func Solve(input io.Reader) (string, string) {
 	return "", ""
 }
