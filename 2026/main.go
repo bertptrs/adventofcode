@@ -58,8 +58,12 @@ func main() {
 	}
 
 	start := time.Now()
-	part1, part2 := day_func(input_file)
+	part1, part2, err := day_func(input_file)
 	elapsed := time.Since(start)
+
+	if err != nil {
+		fmt.Println("Error while solving puzzle:", err)
+	}
 
 	println(part1)
 	println(part2)

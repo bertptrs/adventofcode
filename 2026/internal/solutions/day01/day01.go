@@ -8,7 +8,7 @@ import (
 	"strconv"
 )
 
-func Solve(input io.Reader) (string, string) {
+func Solve(input io.Reader) (string, string, error) {
 	scanner := bufio.NewScanner(input)
 	counts := make(map[string]int)
 
@@ -17,7 +17,10 @@ func Solve(input io.Reader) (string, string) {
 	}
 
 	// TODO: handle
-	scanner.Err()
+	err := scanner.Err()
+	if err != nil {
+		return "", "", err
+	}
 
 	count_list := make([][2]int, len(counts))
 
@@ -44,5 +47,5 @@ func Solve(input io.Reader) (string, string) {
 		low_product *= entry[1]
 	}
 
-	return fmt.Sprint(high_product), fmt.Sprint(low_product)
+	return fmt.Sprint(high_product), fmt.Sprint(low_product), nil
 }

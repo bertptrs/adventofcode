@@ -17,7 +17,7 @@ import (
 	"aoc2026/internal/solutions/day12"
 )
 
-type SolutionFunc = func(io.Reader) (string, string)
+type SolutionFunc = func(io.Reader) (string, string, error)
 
 func GetFunction(day int) SolutionFunc {
 	switch day {
