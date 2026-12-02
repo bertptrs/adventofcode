@@ -16,7 +16,6 @@ func Solve(input io.Reader) (string, string, error) {
 		counts[scanner.Text()] += 1
 	}
 
-	// TODO: handle
 	err := scanner.Err()
 	if err != nil {
 		return "", "", err
