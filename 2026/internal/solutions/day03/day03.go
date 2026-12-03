@@ -19,8 +19,7 @@ func Solve(input io.Reader) (string, string, error) {
 
 	trees := make(map[Point2]struct{})
 
-	y := 0
-	for scanner.Scan() {
+	for y := 0; scanner.Scan(); y++ {
 		row := scanner.Bytes()
 
 		if len(row) > 0 {
@@ -30,8 +29,6 @@ func Solve(input io.Reader) (string, string, error) {
 				}
 			}
 		}
-
-		y += 1
 	}
 
 	if err := scanner.Err(); err != nil {
