@@ -6,52 +6,67 @@ import (
 	"io"
 )
 
+type Point2 struct {
+	X, Y int
+}
+
+func NewPoint2(x, y int) Point2 {
+	return Point2{X: x, Y: y}
+}
+
 func Solve(input io.Reader) (string, string, error) {
 	scanner := bufio.NewScanner(input)
 
-	forest := make([][]byte, 0)
+	trees := make(map[Point2]struct{})
 
+	y := 0
 	for scanner.Scan() {
 		row := scanner.Bytes()
 
 		if len(row) > 0 {
-			new := make([]byte, len(row))
-			copy(new, row)
-			forest = append(forest, new)
+			for x, pos := range row {
+				if pos == '#' {
+					trees[NewPoint2(x, y)] = struct{}{}
+				}
+			}
 		}
+
+		y += 1
 	}
 
 	if err := scanner.Err(); err != nil {
 		return "", "", err
 	}
 
-	height := len(forest)
 	num_squares := 0
+	num_rotated := 0
 
-	in_row := make([]int, 0)
+	for top_left := range trees {
+		for top_right := range trees {
+			dx := top_right.X - top_left.X
+			dy := top_right.Y - top_left.Y
 
-	for y, row := range forest {
-		in_row = in_row[:0]
-
-		for x, pos := range row {
-			if pos != '#' {
+			if dx <= 0 || dy < 0 {
 				continue
 			}
 
-			for _, left := range in_row {
-				side := x - left
-				if y+side >= height {
-					continue
-				}
+			bottom_left := NewPoint2(top_left.X-dy, top_left.Y+dx)
+			bottom_right := NewPoint2(top_right.X-dy, top_right.Y+dx)
 
-				if forest[y+side][left] == '#' && forest[y+side][x] == '#' {
-					num_squares += 1
-				}
+			if _, ok := trees[bottom_left]; !ok {
+				continue
 			}
 
-			in_row = append(in_row, x)
+			if _, ok := trees[bottom_right]; !ok {
+				continue
+			}
+
+			num_rotated += 1
+			if dy == 0 {
+				num_squares += 1
+			}
 		}
 	}
 
-	return fmt.Sprint(num_squares), "", nil
+	return fmt.Sprint(num_squares), fmt.Sprint(num_rotated), nil
 }
