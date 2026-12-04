@@ -48,7 +48,7 @@ func main() {
 		file, err := os.Open(input)
 
 		if err != nil {
-			println("Failed to open input:", err)
+			fmt.Println("Failed to open input:", err)
 			printUsage()
 		}
 
