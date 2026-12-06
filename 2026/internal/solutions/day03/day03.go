@@ -4,7 +4,8 @@ import (
 	"bufio"
 	"fmt"
 	"io"
-	"slices"
+
+	"aoc2026/internal/helpers"
 )
 
 type Point2 struct {
@@ -13,15 +14,6 @@ type Point2 struct {
 
 func NewPoint2(x, y int) Point2 {
 	return Point2{X: x, Y: y}
-}
-
-func compare_point(e, t Point2) int {
-	// assume sorted by y, then x
-	if e.Y == t.Y {
-		return e.X - t.X
-	} else {
-		return e.Y - t.Y
-	}
 }
 
 func Solve(input io.Reader) (string, string, error) {
@@ -52,9 +44,13 @@ func Solve(input io.Reader) (string, string, error) {
 	num_squares := 0
 	num_rotated := 0
 
+	treeSet := helpers.NewBitSet(width*height + 1)
+	for _, tree := range trees {
+		treeSet.Insert(tree.X + tree.Y*width)
+	}
+
 	tree_exists := func(t Point2) bool {
-		_, ok := slices.BinarySearchFunc(trees, t, compare_point)
-		return ok
+		return treeSet.Contains(t.X + t.Y*width)
 	}
 
 	for i, top_left := range trees {
