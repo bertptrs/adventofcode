@@ -18,3 +18,14 @@ func AbsInt(n int) int {
 		return n
 	}
 }
+
+func SliceReserve[E any](s []E, capacity int) []E {
+	if cap(s) >= capacity {
+		// Nothing to do
+		return s
+	} else {
+		temp := make([]E, len(s), capacity)
+		copy(temp, s)
+		return temp
+	}
+}

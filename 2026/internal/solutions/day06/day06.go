@@ -1,13 +1,14 @@
 package day06
 
 import (
-	"aoc2026/internal/helpers"
 	"bufio"
 	"fmt"
 	"io"
 	"slices"
 	"strconv"
 	"strings"
+
+	"aoc2026/internal/helpers"
 )
 
 type connectionsMap map[int][]int
@@ -75,6 +76,9 @@ RowLoop:
 	}
 
 	width := len(lightMap)
+
+	// Avoid reallocating the light map after we start
+	lightMap = helpers.SliceReserve(lightMap, width*width)
 
 	for {
 		// This will "pretend" that, for the first element, the element that is on top is also to
