@@ -2,6 +2,7 @@ package helpers
 
 import (
 	"io"
+	"iter"
 	"strings"
 )
 
@@ -56,4 +57,21 @@ func (b *BitSet) Contains(element int) bool {
 	bit := element % 64
 
 	return (b.data[index] & (1 << bit)) != 0
+}
+
+func (b *BitSet) Iter() iter.Seq[int] {
+	return func(yield func(int) bool) {
+		for i, v := range b.data {
+			if v == 0 {
+				continue
+			}
+			for j := range 64 {
+				if (v & (1 << j)) != 0 {
+					if !yield(64*i + j) {
+						return
+					}
+				}
+			}
+		}
+	}
 }

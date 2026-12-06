@@ -16,6 +16,8 @@ const (
 	multiplyNum
 	divideNum
 	transformNum
+	backspaceNum
+	toDecOct
 )
 
 type button struct {
@@ -42,10 +44,6 @@ func transform(n, original, replacement int) int {
 	return n
 }
 
-func backspace(n int) int {
-	return n / 10
-}
-
 func oct(n int) int {
 	digits := 1
 	for ; 1<<(3*digits) < n; digits += 1 {
@@ -69,12 +67,18 @@ func (b *button) transform(n int) int {
 		return n * b.op1
 	case divideNum:
 		return n / b.op1
+	case backspaceNum:
+		return n / 10
+	case toDecOct:
+		return oct(n)
 	default:
 		return transform(n, b.op1, b.op2)
 	}
 }
 
 func readButtons(input io.Reader) ([]button, error) {
+	// Assumption: we will always have [oct] and [bkspc] buttons. We won't match
+	// for those.
 	re := regexp.MustCompile(`\[([/*])?(\d)(->(\d))?\]`)
 	data, err := helpers.ReaderToString(input)
 
@@ -103,16 +107,15 @@ func readButtons(input io.Reader) ([]button, error) {
 		buttons = append(buttons, newButton(op, op1, op2))
 	}
 
+	buttons = append(buttons, newButton(backspaceNum, 0, 0), newButton(toDecOct, 0, 0))
+
 	return buttons, err
 }
 
 func Solve(input io.Reader) (string, string, error) {
-	// Assumption: we will always have [oct] and [bkspc] buttons. We won't match
-	// for those.
 	buttons, err := readButtons(input)
 
-	seen := make(map[int]struct{})
-	seen[0] = struct{}{}
+	seen := helpers.NewBitSet(10000)
 
 	todo := make([]int, 1)
 	next := make([]int, 0)
@@ -122,12 +125,12 @@ func Solve(input io.Reader) (string, string, error) {
 			// Out of bounds
 			return
 		}
-		if _, ok := seen[n]; ok {
+		if seen.Contains(n) {
 			// Already seen
 			return
 		}
 
-		seen[n] = struct{}{}
+		seen.Insert(n)
 		next = append(next, n)
 	}
 
@@ -137,9 +140,6 @@ func Solve(input io.Reader) (string, string, error) {
 				new := button.transform(current)
 				enqueue(new)
 			}
-
-			enqueue(backspace(current))
-			enqueue(oct(current))
 		}
 		temp := todo
 		todo = next
@@ -147,7 +147,7 @@ func Solve(input io.Reader) (string, string, error) {
 	}
 
 	after_three := 0
-	for n := range seen {
+	for n := range seen.Iter() {
 		after_three += n
 	}
 
@@ -157,9 +157,6 @@ func Solve(input io.Reader) (string, string, error) {
 				new := button.transform(current)
 				enqueue(new)
 			}
-
-			enqueue(backspace(current))
-			enqueue(oct(current))
 		}
 		temp := todo
 		todo = next
@@ -167,7 +164,7 @@ func Solve(input io.Reader) (string, string, error) {
 	}
 
 	final := 0
-	for n := range seen {
+	for n := range seen.Iter() {
 		final += n
 	}
 
