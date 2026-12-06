@@ -11,7 +11,7 @@ import (
 )
 
 type connectionsMap map[int][]int
-type lightMap [][]int
+type lightMap []int
 
 func findCorner(m connectionsMap) int {
 	for u, links := range m {
@@ -23,7 +23,7 @@ func findCorner(m connectionsMap) int {
 	panic("No valid corner piece found")
 }
 
-func findRect(input io.Reader) (lightMap, error) {
+func findRect(input io.Reader) (lightMap, int, error) {
 	scanner := bufio.NewScanner(input)
 	connections := make(connectionsMap)
 
@@ -39,12 +39,12 @@ func findRect(input io.Reader) (lightMap, error) {
 	}
 
 	if err := scanner.Err(); err != nil {
-		return make(lightMap, 0), err
+		return make(lightMap, 0), 0, err
 	}
 
-	lightMap := make([][]int, 1)
+	lightMap := make([]int, 0)
 	prev := findCorner(connections)
-	lightMap[0] = append(lightMap[0], prev)
+	lightMap = append(lightMap, prev)
 
 	used := make(map[int]struct{})
 	used[prev] = struct{}{}
@@ -60,7 +60,7 @@ RowLoop:
 				}
 
 				used[light] = struct{}{}
-				lightMap[0] = append(lightMap[0], light)
+				lightMap = append(lightMap, light)
 				prev = light
 
 				if len(connections[light]) == 2 {
@@ -74,29 +74,19 @@ RowLoop:
 		panic("Did not find a light to add")
 	}
 
-	width := len(lightMap[0])
+	width := len(lightMap)
 
-	for y := 1; ; y += 1 {
-		lightMap = append(lightMap, make([]int, 0, width))
-
-		first := -1
-		for _, light := range connections[lightMap[y-1][0]] {
-			if _, ok := used[light]; !ok {
-				first = light
-				break
-			}
-		}
-
-		lightMap[y] = append(lightMap[y], first)
-		used[first] = struct{}{}
-		prev = first
+	for {
+		// This will "pretend" that, for the first element, the element that is on top is also to
+		// the left. This is equivalent for the calculation and saves special-casing the first row.
+		prev = lightMap[len(lightMap)-width]
 
 	NewRowLoop:
-		for x := 1; x < width; x++ {
-			lightsAbove := connections[lightMap[y-1][x]]
+		for _, above := range lightMap[len(lightMap)-width:] {
+			lightsAbove := connections[above]
 			for _, light := range connections[prev] {
 				if _, ok := used[light]; !ok && slices.Contains(lightsAbove, light) {
-					lightMap[y] = append(lightMap[y], light)
+					lightMap = append(lightMap, light)
 					used[light] = struct{}{}
 					prev = light
 					continue NewRowLoop
@@ -112,14 +102,13 @@ RowLoop:
 		}
 	}
 
-	return lightMap, nil
+	return lightMap, width, nil
 }
 
-func part1(m lightMap) int {
-	height := len(m)
-	width := len(m[0])
+func part1(m lightMap, width int) int {
+	height := len(m) / width
 
-	return m[height/2][width/2]
+	return m[height/2*width+width/2]
 }
 
 func signAndOffset(vs, dvs []int) (int, int) {
@@ -153,21 +142,21 @@ func attemptFit(xs, ys [4]int) string {
 }
 
 func Solve(input io.Reader) (string, string, error) {
-	m, err := findRect(input)
+	m, width, err := findRect(input)
 	if err != nil {
 		return "", "", err
 	}
 
 	var xs, ys [4]int
-	for y, row := range m {
-		for x, light := range row {
-			if 1 <= light && light <= 3 {
-				xs[light] = x
-				ys[light] = y
-			} else if light == 2026 {
-				xs[0] = x
-				ys[0] = y
-			}
+	for i, light := range m {
+		y := i / width
+		x := i % width
+		if 1 <= light && light <= 3 {
+			xs[light] = x
+			ys[light] = y
+		} else if light == 2026 {
+			xs[0] = x
+			ys[0] = y
 		}
 	}
 
@@ -181,5 +170,5 @@ func Solve(input io.Reader) (string, string, error) {
 		panic(fmt.Sprintf("Invalid solution, x-distance between 1 and 2 is %d", helpers.AbsInt(xs[2]-xs[1])))
 	}
 
-	return fmt.Sprint(part1(m)), coords, nil
+	return fmt.Sprint(part1(m, width)), coords, nil
 }
