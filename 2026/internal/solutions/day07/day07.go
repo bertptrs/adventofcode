@@ -19,14 +19,15 @@ const (
 )
 
 type positioning struct {
+	dest       string
 	op         definitionOp
 	coords     helpers.Point2
 	rel1, rel2 string
 }
 
-func parseInput(input io.Reader) (map[string]positioning, error) {
+func parseInput(input io.Reader) ([]positioning, error) {
 	scanner := bufio.NewScanner(input)
-	positionings := make(map[string]positioning)
+	positionings := make([]positioning, 0)
 
 	re := regexp.MustCompile(`(\w+) is (?:(at (\d+),(\d+))|(([+-]\d+),([+-]\d+) from (\w+))|(between (\w+) and (\w+)))`)
 
@@ -54,39 +55,16 @@ func parseInput(input io.Reader) (map[string]positioning, error) {
 			rel2 = match[11]
 		}
 
-		positionings[dest] = positioning{
+		positionings = append(positionings, positioning{
+			dest:   dest,
 			op:     op,
 			coords: coords,
 			rel1:   rel1,
 			rel2:   rel2,
-		}
+		})
 	}
 
 	return positionings, scanner.Err()
-}
-
-func findPosition(node string, positionings map[string]positioning, memo map[string]helpers.Point2) helpers.Point2 {
-	if pos, ok := memo[node]; ok {
-		return pos
-	}
-
-	p := positionings[node]
-	var pos helpers.Point2
-
-	switch p.op {
-	case exactPosition:
-		pos = p.coords
-	case relativePosition:
-		ref := findPosition(p.rel1, positionings, memo)
-		pos = helpers.NewPoint2(p.coords.X+ref.X, p.coords.Y+ref.Y)
-	case betweenTwo:
-		ref1 := findPosition(p.rel1, positionings, memo)
-		ref2 := findPosition(p.rel2, positionings, memo)
-		pos = helpers.NewPoint2((ref1.X+ref2.X)/2, (ref1.Y+ref2.Y)/2)
-	}
-
-	memo[node] = pos
-	return pos
 }
 
 func Solve(input io.Reader) (string, string, error) {
@@ -95,7 +73,82 @@ func Solve(input io.Reader) (string, string, error) {
 		return "", "", err
 	}
 
-	memo := make(map[string]helpers.Point2)
+	positions := make(map[string]helpers.Point2)
+	rules := make(map[string][]positioning)
 
-	return fmt.Sprint(findPosition("SHOVEL", positionings, memo)), fmt.Sprint(findPosition("X", positionings, memo)), nil
+	toExpand := make([]string, 0)
+
+	for _, p := range positionings {
+		switch p.op {
+		case exactPosition:
+			positions[p.dest] = p.coords
+			toExpand = append(toExpand, p.dest)
+		case relativePosition:
+			rules[p.dest] = append(rules[p.dest], p)
+			rules[p.rel1] = append(rules[p.rel1], p)
+		case betweenTwo:
+			rules[p.dest] = append(rules[p.dest], p)
+			rules[p.rel1] = append(rules[p.rel1], p)
+			rules[p.rel2] = append(rules[p.rel2], p)
+		}
+	}
+
+	for len(toExpand) > 0 {
+		// Manual pop
+		current := toExpand[len(toExpand)-1]
+		toExpand = toExpand[:len(toExpand)-1]
+		pos := positions[current]
+
+	RuleLoop:
+		for _, p := range rules[current] {
+			var newPos helpers.Point2
+			var newState string
+			switch p.op {
+			case relativePosition:
+				if current == p.dest {
+					newState = p.rel1
+					newPos = helpers.NewPoint2(pos.X-p.coords.X, pos.Y-p.coords.Y)
+				} else {
+					newState = p.dest
+					newPos = helpers.NewPoint2(pos.X+p.coords.X, pos.Y+p.coords.Y)
+				}
+			case betweenTwo:
+				if centerPos, ok := positions[p.dest]; ok {
+					var helperPos helpers.Point2
+
+					if npos, ok := positions[p.rel1]; ok {
+						helperPos = npos
+						newState = p.rel2
+					} else if npos, ok := positions[p.rel2]; ok {
+						helperPos = npos
+						newState = p.rel1
+					} else {
+						continue RuleLoop
+					}
+
+					dx := centerPos.X - helperPos.X
+					dy := centerPos.Y - helperPos.Y
+					newPos = helpers.NewPoint2(centerPos.X+dx, centerPos.Y+dy)
+				} else {
+					pos1, ok1 := positions[p.rel1]
+					pos2, ok2 := positions[p.rel2]
+					if ok1 && ok2 {
+						newState = p.dest
+						newPos = helpers.NewPoint2((pos1.X+pos2.X)/2, (pos1.Y+pos2.Y)/2)
+					} else {
+						continue RuleLoop
+					}
+				}
+			}
+
+			if _, ok := positions[newState]; !ok {
+				positions[newState] = newPos
+				toExpand = append(toExpand, newState)
+			} else if positions[newState] != newPos {
+				panic("Inconsistent state")
+			}
+		}
+	}
+
+	return fmt.Sprint(positions["SHOVEL"]), fmt.Sprint(positions["X"]), nil
 }
