@@ -7,148 +7,83 @@ import (
 	"regexp"
 	"strconv"
 
-	"aoc2026/internal/helpers"
+	"gonum.org/v1/gonum/mat"
 )
 
-type definitionOp int
-
-const (
-	exactPosition definitionOp = iota
-	relativePosition
-	betweenTwo
-)
-
-type positioning struct {
-	dest       string
-	op         definitionOp
-	coords     helpers.Point2
-	rel1, rel2 string
-}
-
-func parseInput(input io.Reader) ([]positioning, error) {
+func parseInput(input io.Reader) (*mat.Dense, *mat.Dense, map[string]int, error) {
+	_ = mat.NewDense(2, 2, nil)
 	scanner := bufio.NewScanner(input)
-	positionings := make([]positioning, 0)
+	nameMapping := make(map[string]int)
+	bx := make([]float64, 0)
+	by := make([]float64, 0)
+	entries := make([][3]int, 0)
+
+	getMapping := func(name string) int {
+		if id, ok := nameMapping[name]; ok {
+			return id
+		}
+		nextId := len(nameMapping)
+		nameMapping[name] = nextId
+		return nextId
+	}
 
 	re := regexp.MustCompile(`(\w+) is (?:(at (\d+),(\d+))|(([+-]\d+),([+-]\d+) from (\w+))|(between (\w+) and (\w+)))`)
 
-	for scanner.Scan() {
+	for eq := 0; scanner.Scan(); eq++ {
 		match := re.FindStringSubmatch(scanner.Text())
 		dest := match[1]
-		var coords helpers.Point2
-		var rel1, rel2 string
-		var op definitionOp
+		destId := getMapping(dest)
 
 		if len(match[2]) > 0 {
-			op = exactPosition
 			x, _ := strconv.Atoi(match[3])
 			y, _ := strconv.Atoi(match[4])
-			coords = helpers.NewPoint2(x, y)
+			entries = append(entries, [3]int{eq, destId, 1})
+			bx = append(bx, float64(x))
+			by = append(by, float64(y))
 		} else if len(match[5]) > 0 {
-			op = relativePosition
 			dx, _ := strconv.Atoi(match[6])
 			dy, _ := strconv.Atoi(match[7])
-			rel1 = match[8]
-			coords = helpers.NewPoint2(dx, dy)
+			rel := match[8]
+			relId := getMapping(rel)
+			entries = append(entries, [3]int{eq, destId, 1}, [3]int{eq, relId, -1})
+			bx = append(bx, float64(dx))
+			by = append(by, float64(dy))
 		} else {
-			op = betweenTwo
-			rel1 = match[10]
-			rel2 = match[11]
+			rel1 := match[10]
+			rel2 := match[11]
+			id1 := getMapping(rel1)
+			id2 := getMapping(rel2)
+			entries = append(entries, [3]int{eq, destId, 2}, [3]int{eq, id1, -1}, [3]int{eq, id2, -1})
+			bx = append(bx, 0.0)
+			by = append(by, 0.0)
 		}
-
-		positionings = append(positionings, positioning{
-			dest:   dest,
-			op:     op,
-			coords: coords,
-			rel1:   rel1,
-			rel2:   rel2,
-		})
 	}
 
-	return positionings, scanner.Err()
+	matA := mat.NewDense(len(bx), len(nameMapping), nil)
+	for _, entry := range entries {
+		matA.Set(entry[0], entry[1], float64(entry[2]))
+	}
+
+	matB := mat.NewDense(len(bx), 2, nil)
+	matB.SetCol(0, bx)
+	matB.SetCol(1, by)
+
+	return matA, matB, nameMapping, scanner.Err()
 }
 
 func Solve(input io.Reader) (string, string, error) {
-	positionings, err := parseInput(input)
+	matA, matB, nameMapping, err := parseInput(input)
 	if err != nil {
 		return "", "", err
 	}
 
-	positions := make(map[string]helpers.Point2)
-	rules := make(map[string][]positioning)
+	var matX mat.Dense
+	matX.Solve(matA, matB)
 
-	toExpand := make([]string, 0)
-
-	for _, p := range positionings {
-		switch p.op {
-		case exactPosition:
-			positions[p.dest] = p.coords
-			toExpand = append(toExpand, p.dest)
-		case relativePosition:
-			rules[p.dest] = append(rules[p.dest], p)
-			rules[p.rel1] = append(rules[p.rel1], p)
-		case betweenTwo:
-			rules[p.dest] = append(rules[p.dest], p)
-			rules[p.rel1] = append(rules[p.rel1], p)
-			rules[p.rel2] = append(rules[p.rel2], p)
-		}
+	formatPart := func(name string) string {
+		id := nameMapping[name]
+		return fmt.Sprintf("%d,%d", int(matX.At(id, 0)), int(matX.At(id, 1)))
 	}
 
-	for len(toExpand) > 0 {
-		// Manual pop
-		current := toExpand[len(toExpand)-1]
-		toExpand = toExpand[:len(toExpand)-1]
-		pos := positions[current]
-
-	RuleLoop:
-		for _, p := range rules[current] {
-			var newPos helpers.Point2
-			var newState string
-			switch p.op {
-			case relativePosition:
-				if current == p.dest {
-					newState = p.rel1
-					newPos = helpers.NewPoint2(pos.X-p.coords.X, pos.Y-p.coords.Y)
-				} else {
-					newState = p.dest
-					newPos = helpers.NewPoint2(pos.X+p.coords.X, pos.Y+p.coords.Y)
-				}
-			case betweenTwo:
-				if centerPos, ok := positions[p.dest]; ok {
-					var helperPos helpers.Point2
-
-					if npos, ok := positions[p.rel1]; ok {
-						helperPos = npos
-						newState = p.rel2
-					} else if npos, ok := positions[p.rel2]; ok {
-						helperPos = npos
-						newState = p.rel1
-					} else {
-						continue RuleLoop
-					}
-
-					dx := centerPos.X - helperPos.X
-					dy := centerPos.Y - helperPos.Y
-					newPos = helpers.NewPoint2(centerPos.X+dx, centerPos.Y+dy)
-				} else {
-					pos1, ok1 := positions[p.rel1]
-					pos2, ok2 := positions[p.rel2]
-					if ok1 && ok2 {
-						newState = p.dest
-						newPos = helpers.NewPoint2((pos1.X+pos2.X)/2, (pos1.Y+pos2.Y)/2)
-					} else {
-						continue RuleLoop
-					}
-				}
-			}
-
-			if _, ok := positions[newState]; !ok {
-				positions[newState] = newPos
-				toExpand = append(toExpand, newState)
-			} else if positions[newState] != newPos {
-				panic("Inconsistent state")
-			}
-		}
-	}
-
-	return fmt.Sprint(positions["SHOVEL"]), fmt.Sprint(positions["X"]), nil
+	return formatPart("SHOVEL"), formatPart("X"), nil
 }
