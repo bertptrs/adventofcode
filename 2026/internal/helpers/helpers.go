@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"fmt"
 	"io"
 	"iter"
 	"strings"
@@ -74,4 +75,16 @@ func (b *BitSet) Iter() iter.Seq[int] {
 			}
 		}
 	}
+}
+
+type Point2 struct {
+	X, Y int
+}
+
+func NewPoint2(x, y int) Point2 {
+	return Point2{X: x, Y: y}
+}
+
+func (p Point2) String() string {
+	return fmt.Sprintf("%d,%d", p.X, p.Y)
 }

@@ -8,18 +8,10 @@ import (
 	"aoc2026/internal/helpers"
 )
 
-type Point2 struct {
-	X, Y int
-}
-
-func NewPoint2(x, y int) Point2 {
-	return Point2{X: x, Y: y}
-}
-
 func Solve(input io.Reader) (string, string, error) {
 	scanner := bufio.NewScanner(input)
 
-	trees := make([]Point2, 0)
+	trees := make([]helpers.Point2, 0)
 
 	height := 0
 	width := 0
@@ -32,7 +24,7 @@ func Solve(input io.Reader) (string, string, error) {
 
 		for x, pos := range row {
 			if pos == '#' {
-				trees = append(trees, NewPoint2(x, height))
+				trees = append(trees, helpers.NewPoint2(x, height))
 			}
 		}
 	}
@@ -49,7 +41,7 @@ func Solve(input io.Reader) (string, string, error) {
 		treeSet.Insert(tree.X + tree.Y*width)
 	}
 
-	tree_exists := func(t Point2) bool {
+	tree_exists := func(t helpers.Point2) bool {
 		return treeSet.Contains(t.X + t.Y*width)
 	}
 
@@ -67,7 +59,7 @@ func Solve(input io.Reader) (string, string, error) {
 			x2 := top_right.X - dy
 			y2 := top_right.Y + dx
 
-			if x1 < 0 || x1 >= width || x2 < 0 || x2 >= width || y1 < 0 || y1 >= height || y2 < 0 || y2 >= height || !tree_exists(NewPoint2(x1, y1)) || !tree_exists(NewPoint2(x2, y2)) {
+			if x1 < 0 || x1 >= width || x2 < 0 || x2 >= width || y1 < 0 || y1 >= height || y2 < 0 || y2 >= height || !tree_exists(helpers.NewPoint2(x1, y1)) || !tree_exists(helpers.NewPoint2(x2, y2)) {
 				continue
 			}
 
