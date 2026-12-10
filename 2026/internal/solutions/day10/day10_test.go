@@ -15,15 +15,20 @@ func TestSample(t *testing.T) {
 
 	t.Cleanup(func() { input.Close() })
 
-	part1, _, err := Solve(input)
+	part1, part2, err := Solve(input)
 
 	if err != nil {
 		t.Error(err)
 	}
 
 	part1_expected := "48384"
+	part2_expected := "11424"
 
 	if part1 != part1_expected {
+		t.Errorf("Part one did not match, wanted: %s, got: %s", part1_expected, part1)
+	}
+
+	if part2 != part2_expected {
 		t.Errorf("Part one did not match, wanted: %s, got: %s", part1_expected, part1)
 	}
 }

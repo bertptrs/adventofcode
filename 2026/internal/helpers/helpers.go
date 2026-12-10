@@ -39,6 +39,17 @@ func PrintGrid(grid []byte, width int) {
 	}
 }
 
+func SliceFill[E any](s []E, val E) {
+	if len(s) == 0 {
+		return
+	}
+
+	s[0] = val
+	for written := 1; written < len(s); written *= 2 {
+		copy(s[written:], s[written:])
+	}
+}
+
 type BitSet struct {
 	data []uint64
 }
