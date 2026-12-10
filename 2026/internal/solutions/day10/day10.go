@@ -2,7 +2,6 @@ package day10
 
 import (
 	"bufio"
-	"container/list"
 	"fmt"
 	"io"
 	"slices"
@@ -50,13 +49,11 @@ func solveRobot(grid []byte, width, pos int) int {
 	visited.Insert(pos)
 
 	// Linked list as FIFO queue, ugh
-	todo := list.New()
+	var todo helpers.VecDeque[[2]int]
 	todo.PushBack([2]int{pos, 0})
 
 	for todo.Len() > 0 {
-		current := todo.Front().Value.([2]int)
-		todo.Remove(todo.Front())
-
+		current := todo.PopFront()
 		currentPos := current[0]
 		currentDist := current[1]
 

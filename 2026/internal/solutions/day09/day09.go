@@ -65,12 +65,12 @@ func Solve(input io.Reader) (string, string, error) {
 
 	height := len(grid) / width
 
-	todo := make([]helpers.Point2, 0)
+	var todo helpers.VecDeque[helpers.Point2]
 	writeEntry := func(y, x int, thing byte) {
 		grid[y*width+x] = thing
 		for _, pos := range []helpers.Point2{helpers.NewPoint2(x-1, y), helpers.NewPoint2(x+1, y), helpers.NewPoint2(x, y-1), helpers.NewPoint2(x, y+1)} {
 			if pos.X >= 0 && pos.X < width && pos.Y >= 0 && pos.Y < height && grid[width*pos.Y+pos.X] == '.' {
-				todo = append(todo, pos)
+				todo.PushBack(pos)
 			}
 		}
 	}
@@ -89,9 +89,8 @@ func Solve(input io.Reader) (string, string, error) {
 	writeEntry(height-1, 0, 'L')
 	writeEntry(height-1, width-1, 'J')
 
-	for len(todo) > 0 {
-		current := todo[len(todo)-1]
-		todo = todo[:len(todo)-1]
+	for todo.Len() > 0 {
+		current := todo.PopBack()
 
 		if grid[current.Y*width+current.X] != '.' {
 			continue
