@@ -151,7 +151,7 @@ func solveSimultaneous(grid []byte, width int, starts []int) int {
 
 			newState := searchState{
 				distance:  state.distance + 1,
-				estimate:  estimate(newPositions),
+				estimate:  estimate(newPositions) + state.distance + 1,
 				positions: newPositions,
 			}
 
