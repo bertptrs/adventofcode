@@ -171,10 +171,3 @@ func Solve(input io.Reader) (string, string, error) {
 
 	return fmt.Sprint(gridCost(grid, width)), "", nil
 }
-
-func printGrid(grid []byte, width int) {
-	height := len(grid) / width
-	for y := range height {
-		fmt.Println(string(grid[y*width : y*width+width]))
-	}
-}

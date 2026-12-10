@@ -32,6 +32,13 @@ func SliceReserve[E any](s []E, capacity int) []E {
 	}
 }
 
+func PrintGrid(grid []byte, width int) {
+	height := len(grid) / width
+	for y := range height {
+		fmt.Println(string(grid[y*width : y*width+width]))
+	}
+}
+
 type BitSet struct {
 	data []uint64
 }
