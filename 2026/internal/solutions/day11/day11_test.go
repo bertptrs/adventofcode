@@ -29,6 +29,6 @@ func TestSample(t *testing.T) {
 	}
 
 	if part2 != part2_expected {
-		t.Errorf("Part one did not match, wanted: %s, got: %s", part1_expected, part1)
+		t.Errorf("Part one did not match, wanted: %s, got: %s", part2_expected, part2)
 	}
 }
