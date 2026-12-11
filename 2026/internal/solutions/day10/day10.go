@@ -23,7 +23,6 @@ func Solve(input io.Reader) (string, string, error) {
 			width = len(bytes)
 		} else {
 			maze1, maze2 := solveMaze(buffer, width)
-			fmt.Println("Maze", maze2)
 			product1 *= maze1
 			product2 *= maze2
 			buffer = buffer[:0]

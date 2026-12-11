@@ -46,7 +46,7 @@ func SliceFill[E any](s []E, val E) {
 
 	s[0] = val
 	for written := 1; written < len(s); written *= 2 {
-		copy(s[written:], s[written:])
+		copy(s[written:], s[:written])
 	}
 }
 
